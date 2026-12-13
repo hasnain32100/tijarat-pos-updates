@@ -165,7 +165,7 @@ const DAY=864e5;
 const REAL_KEY='tijarat-pos-v1',DEMO_KEY='tijarat-pos-demo';
 const DEMO_MODE=()=>{try{return localStorage.getItem('tj-mode')==='demo'}catch(e){return false}};
 let KEY=DEMO_MODE()?DEMO_KEY:REAL_KEY;
-const BRAND={product:'Tijarat POS',ver:'2.7.0',company:'Tasa Technologies',founder:'Aqsa Ijaz',dev:'Hasnain Khan'};
+const BRAND={product:'Tijarat POS',ver:'2.8.0',company:'Tasa Technologies',founder:'Aqsa Ijaz',dev:'Hasnain Khan'};
 /* ---- passwords: salted, iterated SHA-256; never stored in plain text ---- */
 function sha256(str){const s=unescape(encodeURIComponent(str));const rr=(v,n)=>v>>>n|v<<32-n;const P=Math.pow,M=P(2,32);let H=[],K=[],w=[],hex='';let c=0;const isC={};for(let p=2;c<64;p++){if(!isC[p]){for(let i=0;i<313;i+=p)isC[i]=p;H[c]=P(p,.5)*M|0;K[c++]=P(p,1/3)*M|0}}
  let m=s+'\x80';while(m.length%64-56)m+='\x00';for(let i=0;i<m.length;i++)w[i>>2]|=m.charCodeAt(i)<<(3-i)%4*8;w[w.length]=s.length*8/M|0;w[w.length]=s.length*8|0;
@@ -234,7 +234,7 @@ function barcode(txt,h=40,opt={}){txt=String(txt||'').replace(/[^\x20-\x7e]/g,''
 
 /* ============ PERSISTENCE ============ */
 let saveT=null;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Could not save to this device: '+e.message,'err')}},250)}
+function save(){if(typeof VIEW_ONLY!=='undefined'&&VIEW_ONLY)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Could not save to this device: '+e.message,'err')}},250)}
 function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&d.v)return d}}catch(e){}return null}
 function audit(act,detail=''){db.audit.unshift({ts:Date.now(),user:U.user?U.user.name:'System',act,detail});if(db.audit.length>3000)db.audit.length=3000;save()}
 
@@ -364,8 +364,8 @@ function render(){
   $('#side').innerHTML=`<div class="brand"><i>T</i>Tijarat POS</div>`+NAV.filter(n=>can(n[0])).map(n=>`<button class="nav ${U.page===n[0]?'on':''}" data-a="go:${n[0]}">${ic(n[2],20)}<span>${n[1]}</span>${n[3]?`<kbd>${n[3]}</kbd>`:''}</button>`).join('')+`<div class="who"><b>${esc(U.user.name)}</b> <span style="opacity:.7">· ${U.user.role}</span><br><button class="nav" style="padding:8px 0;margin-top:6px" data-a="chpw">${ic('lock')} Change password</button><button class="nav" style="padding:8px 0" data-a="logout">${ic('out')} Sign out</button><div style="opacity:.55;font-size:11.5px;margin-top:8px">${BRAND.product} v${BRAND.ver}<br>by ${BRAND.company}</div></div>`;
   const sh=openShift();
   $('#top').innerHTML=`<h1>${NAV.find(n=>n[0]===U.page)[1]}</h1><span class="sp"></span>
-   <span class="chip ${sh?'g':'a'}" title="Your sales statement" data-a="go:shifts" style="cursor:pointer">${ic('clock',14)} ${sh?'Statement open since '+ftime(sh.open):'No statement open'}</span>
-   ${DEMO_MODE()?`<button class="chip a" style="border:0;cursor:pointer" data-a="demoExit" title="Click to return to your real shop">${ic('spark',13)} DEMO MODE · exit</button>`:isDemo()?`<span class="chip pk" title="Sample data is loaded">Sample data</span>`:''}<span class="chip" title="All data is stored on this device">${ic('check',14)} Offline-ready</span>
+   ${VIEW_ONLY?'':`<span class="chip ${sh?'g':'a'}" title="Your sales statement" data-a="go:shifts" style="cursor:pointer">${ic('clock',14)} ${sh?'Statement open since '+ftime(sh.open):'No statement open'}</span>`}
+   ${licChip()}${DEMO_MODE()&&!VIEW_ONLY?`<button class="chip a" style="border:0;cursor:pointer" data-a="demoExit" title="Click to return to your real shop">${ic('spark',13)} DEMO MODE · exit</button>`:isDemo()&&!VIEW_ONLY?`<span class="chip pk" title="Sample data is loaded">Sample data</span>`:''}<span class="chip" title="All data is stored on this device">${ic('check',14)} Offline-ready</span>
    <button class="btn sm" data-a="palette" title="Command palette (Ctrl+K)">${ic('cmd',15)} <span class="small">Ctrl K</span></button><span class="clk" id="clk">${ftime(Date.now())}</span><span class="av" title="${esc(U.user.name)} · ${U.user.role}">${esc(initials(U.user.name))}</span>`;
   for(const k in CH)delete CH[k];
   $('#view').innerHTML=PAGES[U.page]();
@@ -398,14 +398,14 @@ function renderLogin(){
   <div class="lg"><section class="l"><i class="orb a"></i><i class="orb b"></i><i class="orb c"></i><div class="brand" style="padding:0;font-size:22px"><i style="background:#fff;color:var(--em)">T</i>${BRAND.product}</div><h2>Sell faster.<br>Know your shop.</h2><p>An offline retail terminal with barcode scanning, serial and expiry tracking, credit book, loyalty, promotions and live profit reports.</p>
   <div class="feat">${['Works without internet','Split & credit payments','IMEI / serial tracking','Batch expiry (FEFO)','Smart reorder','Daily sales statements'].map(f=>`<span>${ic('check',16)} ${f}</span>`).join('')}</div>
   <p style="font-size:14px;opacity:.9">Developed by <b>${BRAND.company}</b> · Founder ${BRAND.founder} · Developer ${BRAND.dev}</p>
-  ${demo?`<div class="box"><b>${DEMO_MODE()?'Demo mode.':'Sample data is loaded.'}</b> Demo passwords: Admin 1234 · Imran (manager) 2222 · Zara (cashier) 1111.${DEMO_MODE()?' Your real shop data is safe and untouched.':''}</div>`:''}</section>
+  ${VIEW_ONLY?`<div class="box"><b>View-only demo.</b> Sign in as Admin with password 1234 to look around. To use it in your shop, contact ${BRAND.company} with Computer ID <b style="font-family:Consolas,monospace">${esc(LIC.mid)}</b>.</div>`:demo?`<div class="box"><b>${DEMO_MODE()?'Demo mode.':'Sample data is loaded.'}</b> Demo passwords: Admin 1234 · Imran (manager) 2222 · Zara (cashier) 1111.${DEMO_MODE()?' Your real shop data is safe and untouched.':''}</div>`:''}</section>
   <section class="r"><form id="lgf" style="display:grid;gap:16px;width:100%;max-width:360px" autocomplete="off"><h3 style="font-size:26px">Who is signing in?</h3>
   <div class="ub">${db.users.map(u=>`<button type="button" class="${loginUser.id===u.id?'on':''}" data-a="lpick:${u.id}"><b>${esc(u.name)}</b><br><span class="small mute">${u.role}</span></button>`).join('')}</div>
   <label class="f">Password for ${esc(loginUser.name)}<span class="pw"><input id="lpw" type="password" autocomplete="current-password" autofocus aria-label="Password"><button type="button" class="btn sm ico" data-a="lshow" aria-label="Show password">${ic('lock',15)}</button></span></label>
   <button class="btn p" type="submit" style="min-height:50px;font-size:17px">Sign in</button>
   <details><summary class="small mute" style="cursor:pointer">Number pad (touch screens)</summary><div class="pad" style="margin-top:8px">${[1,2,3,4,5,6,7,8,9,'C',0,'⌫'].map(k=>`<button type="button" data-a="lkey:${k}" aria-label="${k==='⌫'?'Backspace':k==='C'?'Clear':k}">${k}</button>`).join('')}</div></details>
   <p class="small mute" style="margin:0">Forgot your password? Ask the shop admin to reset it in Settings → Users.</p>
-  ${DEMO_MODE()?`<button type="button" class="btn" data-a="demoExit">${ic('out',16)} Exit demo mode and return to my shop</button>`:''}</form></section></div>`;
+  ${VIEW_ONLY?`<button type="button" class="btn" data-a="activate">${ic('lock',16)} Activate this computer</button>`:''}${DEMO_MODE()&&!VIEW_ONLY?`<button type="button" class="btn" data-a="demoExit">${ic('out',16)} Exit demo mode and return to my shop</button>`:''}</form></section></div>`;
   $('#lgf').addEventListener('submit',e=>{e.preventDefault();tryLogin()});
 }
 A.lpick=id=>{loginUser=byId(db.users,id);renderLogin();setTimeout(()=>$('#lpw')?.focus(),10)};
@@ -420,6 +420,7 @@ function tryLogin(){
   $('#app').style.gridTemplateColumns='';audit('Signed in');U.page=u.role==='cashier'?'pos':'home';if(!U.carts.length)newCart();
   if(!u.hash)setPw(u,pw);save();
   render();toast('Welcome, '+u.name,'ok');
+  if(VIEW_ONLY)return;
   const next=()=>{if(!openShift())openShiftModal(null,{mandatory:true})};
   if(u.mustChange)changePassword(true,next);else next();
 }
@@ -651,6 +652,7 @@ A.cclear=async()=>{if(!cur().lines.length)return;if(await ask('Clear all items f
 A.custclear=()=>{cur().cust=null;afterCart()};
 A.custpick=()=>{
   modal(ic('user')+' Select customer',`<input id="cq" placeholder="Search name or phone…" autocomplete="off" autofocus><div id="cl" style="display:grid;gap:4px;max-height:42vh;overflow:auto"></div><details><summary style="cursor:pointer;font-weight:700">Add new customer</summary><div class="grid2" style="margin-top:10px" id="fm-nc"><label class="f">Name<input name="name"></label><label class="f">Phone<input name="phone" inputmode="tel"></label></div><button class="btn p" style="margin-top:10px" id="nc-ok">${ic('plus',16)} Create & select</button></details>`,'',{w:520});
+  if(VIEW_ONLY)$('.md details:last-of-type')?.remove();
   const draw=()=>{const q=$('#cq').value.toLowerCase();$('#cl').innerHTML=db.customers.filter(c=>(c.name+c.phone).toLowerCase().includes(q)).slice(0,30).map(c=>{const t=tierOf(c);return `<button class="btn" style="justify-content:space-between" data-a="cpick:${c.id}"><span><b>${esc(c.name)}</b> <span class="small mute">${esc(c.phone)}</span></span><span class="row" style="gap:4px"><span class="chip pk">${t.name}</span><span class="chip">${c.points} pts</span>${c.balance>0?`<span class="chip a">due ${money(c.balance)}</span>`:''}</span></button>`}).join('')||'<p class="mute">No match. Add a new customer below.</p>'};
   draw();$('#cq').oninput=draw;
   $('#nc-ok').onclick=()=>{const f=form('fm-nc');if(!f.name.trim()||!f.phone.trim()){toast('Name and phone are required','err');return}if(db.customers.find(c=>c.phone===f.phone.trim())){toast('A customer with this phone already exists','err');return}const c={id:uid(),name:f.name.trim(),phone:f.phone.trim(),email:'',addr:'',points:0,spent:0,balance:0,limit:20000,since:Date.now(),note:''};db.customers.push(c);audit('Customer created',c.name);save();A.cpick(c.id)}};
@@ -1110,7 +1112,7 @@ PAGES.home=()=>{const now=Date.now(),t0n=sod(now),hr=new Date().getHours();const
   const low=db.products.filter(p=>p.stock<=p.min).sort((a,b)=>a.stock/Math.max(1,a.min)-b.stock/Math.max(1,b.min));const exp=expiring();const dues=sum(db.customers,c=>c.balance);
   const g=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
   return `<style>.hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;margin-bottom:14px}.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}.kp .card b{font-size:28px;display:block;line-height:1.15}@media(max-width:900px){.hero{grid-template-columns:1fr}}</style>
-  ${demoModeBanner()}${demoBanner()}${DEMO_MODE()?'':getStarted()}<div class="pagehead"><div><h2>${g}, ${esc(U.user.name)}</h2><p class="mute" style="margin:6px 0 0">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${esc(db.settings.store)}</p></div><span class="sp"></span><button class="btn p" data-a="go:pos" style="min-height:48px;font-size:17px">${ic('pos')} Open POS terminal (F1)</button></div>
+  ${VIEW_ONLY?viewBanner():demoModeBanner()+demoBanner()+(DEMO_MODE()?'':getStarted())}<div class="pagehead"><div><h2>${g}, ${esc(U.user.name)}</h2><p class="mute" style="margin:6px 0 0">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${esc(db.settings.store)}</p></div><span class="sp"></span><button class="btn p" data-a="go:pos" style="min-height:48px;font-size:17px">${ic('pos')} Open POS terminal (F1)</button></div>
   <div class="kp">${[[early?'Sales yesterday':'Sales today',cu(T.rev,1),delta(T.rev,Y.rev),early?'vs day before':'vs yesterday by now'],[early?'Orders yesterday':'Orders today',cu(T.n),delta(T.n,Y.n),early?'vs day before':'vs yesterday by now'],['Average basket',cu(T.avg,1),delta(T.avg,W.avg),'vs same day last week'],...(can('reports')?[[early?'Gross profit yesterday':'Gross profit today',cu(T.gp,1),delta(T.gp,Y.gp),(T.rev?(T.gp/T.rev*100).toFixed(1):0)+'% margin']]:[])].map((k,i)=>`<div class="card"><span class="kpi-i">${ic(['wallet','receipt','pos','chart'][i],20)}</span><span class="small mute">${k[0]}</span><b class="num">${k[1]}</b><span class="row small mute" style="gap:6px">${k[2]} ${k[3]}</span></div>`).join('')}</div>
   <div class="hero"><div class="card"><div class="row"><b>Sales by hour — ${dl.toLowerCase()} vs typical ${new Date(t0).toLocaleDateString('en-GB',{weekday:'long'})}</b>${early?'<span class="chip">No sales yet today</span>':''}</div>${lineSVG(hT.map((_,i)=>i+':00').slice(8),[{name:dl[0].toUpperCase()+dl.slice(1),v:hT.slice(8),c:'var(--em)',fill:true},{name:'4-week average',v:hA.slice(8),c:'#e0457b'}],210)}</div>
    <div class="card" style="background:var(--pink);color:var(--pinkk)"><b class="row">${ic('spark')} Insights</b><ul style="margin:10px 0 0;padding-left:18px;display:grid;gap:8px">${insights().map(i=>`<li>${i}</li>`).join('')}</ul></div></div>
@@ -1170,6 +1172,7 @@ SET.data=()=>`<div style="display:grid;gap:12px;max-width:760px">${DEMO_MODE()?`
  <div class="card" style="background:var(--pink);color:var(--pinkk)"><b>Start fresh</b><p class="small" style="margin:6px 0 10px">Remove all products, customers, sales and users, then set up your shop name and admin password again.</p><button class="btn d" data-a="wipe">Start my real shop</button> <button class="btn" data-a="reseed">Reload demo data</button></div></div>`;
 SET.about=()=>`<div style="display:grid;gap:14px;max-width:820px"><div class="card" style="background:var(--em);color:#fff;padding:26px;position:relative;overflow:hidden"><i class="orb" style="position:absolute;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.1);right:-80px;top:-90px"></i><div class="brand" style="padding:0 0 10px;position:relative"><i style="background:#fff;color:var(--em)">T</i>${BRAND.product}</div><b style="font-size:30px;line-height:1.1;display:block;position:relative">Offline point of sale for retail shops</b><p style="margin:8px 0 0;opacity:.9;position:relative">Version ${BRAND.ver}</p></div>
  <div class="grid2">${[['Developed by',BRAND.company],['Founder',BRAND.founder],['Developer',BRAND.dev],['Version',BRAND.ver]].map(k=>`<div class="card"><span class="small mute">${k[0]}</span><br><b style="font-size:20px">${esc(k[1])}</b></div>`).join('')}</div>
+ ${LIC?`<div class="card" style="display:grid;gap:8px"><b style="font-size:18px">${ic('lock',16)} Licence</b>${VIEW_ONLY?`<span>Not activated: <b>view-only demo</b>.</span><div class="row"><span>Computer ID <b style="font-family:Consolas,monospace">${esc(LIC.mid)}</b></span><button class="btn sm" data-a="copyMid">Copy</button><button class="btn sm p" data-a="activate">Activate</button></div>`:`<div class="grid2">${[['Licensed to',LIC.name||'—'],['Valid until',LIC.exp||'Lifetime'],['Computer ID',LIC.mid]].map(k=>`<div><span class="small mute">${k[0]}</span><br><b>${esc(k[1])}</b></div>`).join('')}</div>`}</div>`:''}
  ${DESK&&window.electronAPI.updateStatus?`<div class="card" style="display:grid;gap:10px"><b style="font-size:18px">${ic('down',16)} Online updates</b><div id="upd-st" class="small mute">Checking…</div>${U.user.role==='admin'?`<label class="f">Update address (https)<span class="row" style="flex-wrap:nowrap"><input id="upd-url" placeholder="https://raw.githubusercontent.com/YOUR-NAME/tijarat-pos-updates/main"><button class="btn sm" data-a="updSave">Save</button></span></label>`:''}<div class="row"><button class="btn p" data-a="updCheck">Check for updates now</button>${U.user.role==='admin'?`<button class="btn" data-a="updRemove">Go back to installed version</button>`:''}</div><p class="small mute" style="margin:0">The app checks automatically when it starts and every 4 hours. A new version downloads in the background, is verified, and applies when you restart. If an update ever fails to start, the app returns to the installed version on its own. Your shop data is never changed by updates.</p></div>`:''}
  <p class="small mute" style="margin:0">© ${new Date().getFullYear()} ${BRAND.company}. All rights reserved.</p></div>`;
 
@@ -1479,9 +1482,38 @@ A.demoReset=async()=>{if(!(await ask('Reset the demo shop to fresh sample data?'
 const demoModeBanner=()=>DEMO_MODE()&&U.user?`<div class="card row" style="background:var(--amt);color:var(--amb);margin-bottom:14px">${ic('spark')}<span class="sp"><b>Demo mode.</b> This is a sample shop for showing customers. Your real shop is safe. Anything you do here stays in the demo.</span>${U.user.role==='admin'?`<button class="btn sm" data-a="demoReset">Reset demo</button>`:''}<button class="btn sm p" data-a="demoExit">Exit demo mode</button></div>`:'';
 
 
+/* ============ LICENCE: shared copies are a VIEW-ONLY DEMO until Tasa Technologies activates them ============
+   Desktop app only. The browser preview is not affected. */
+let LIC=null,VIEW_ONLY=false;
+/* actions allowed in the view-only demo: looking around only */
+const VIEW_OK=new Set(['go','tab','close','palette','lpick','lshow','lkey','orderView','custView','pcat','ctab','newcart','add','qd','qin','lrm','snpick','snrm','custpick','cpick','custclear','holds','selall','godeep','zrep','copyta','rng','logout','lookSet','lblSettings','setPrinter','setUsers','daySum','activate','copyMid','licInfo']);
+function lockMsg(){modal(ic('lock')+' View-only demo',`<div class="card" style="background:var(--emt);border-color:transparent"><b style="font-size:18px">This is a demo of ${BRAND.product}</b><p style="margin:6px 0 0">You can look around every screen, but you can't save, sell, print or change anything.</p></div>
+  <p style="margin:0">To use ${BRAND.product} in your shop, contact <b>${BRAND.company}</b> and send them this Computer ID:</p>
+  <div class="row" style="gap:10px"><b style="font:800 24px/1 Consolas,monospace;letter-spacing:.06em" id="mid-v">${esc(LIC&&LIC.mid||'')}</b><button class="btn sm" data-a="copyMid">${ic('copy',14)} Copy</button></div>
+  ${LIC&&LIC.error?`<p class="small" style="margin:0;color:var(--red)">${esc(LIC.error)}</p>`:''}`,
+  `<button class="btn" data-a="close">Keep looking</button><button class="btn p" data-a="activate">${ic('lock',16)} I have an activation key</button>`,{w:520})}
+A.copyMid=()=>{navigator.clipboard?.writeText(LIC.mid).then(()=>toast('Computer ID copied — paste it in WhatsApp','ok'),()=>toast('Select the ID and copy it','err'))};
+A.activate=()=>{closeAll();modal(ic('lock')+' Activate '+BRAND.product,`<p style="margin:0">Paste the activation key you received from <b>${BRAND.company}</b>.</p><p class="small mute" style="margin:0">Computer ID: <b style="font-family:Consolas,monospace">${esc(LIC.mid)}</b></p><textarea id="act-k" style="min-height:110px;font:13px Consolas,monospace" placeholder="eyJtIjoi…" autofocus></textarea>`,
+  `<button class="btn" data-a="close">Cancel</button><button class="btn p" id="act-ok">${ic('check',16)} Activate</button>`,{w:560});
+  $('#act-ok').onclick=async()=>{const k=$('#act-k').value.trim();if(!k)return toast('Paste the key first','err');const r=await window.electronAPI.activate(k);
+    if(!r||!r.ok)return toast((r&&r.error)||'Activation failed','err');
+    try{localStorage.setItem('tj-mode','real')}catch(e){}
+    close();modal(ic('check')+' Activated',`<div class="okc"><svg viewBox="0 0 52 52" fill="none" style="stroke:var(--em)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="26" cy="26" r="23" pathLength="1"/><path d="M15 27l7 7 15-16" pathLength="1"/></svg></div><p style="margin:0;text-align:center"><b>${BRAND.product} is activated${r.name?' for '+esc(r.name):''}.</b><br>${r.exp?'Valid until '+esc(r.exp):'Lifetime licence'}. Next, set up your shop.</p>`,`<button class="btn p" id="act-go">Set up my shop</button>`,{w:440,sticky:true});
+    $('#act-go').onclick=()=>location.reload()}};
+A.licInfo=()=>{if(VIEW_ONLY)lockMsg()};
+/* wrap every action that changes something */
+function lockActions(){Object.keys(A).forEach(k=>{if(VIEW_OK.has(k))return;const f=A[k];A[k]=(...a)=>VIEW_ONLY?lockMsg():f(...a)})}
+const viewBanner=()=>VIEW_ONLY?`<div class="card row" style="background:linear-gradient(135deg,var(--emk),var(--em));color:#fff;border:0;margin-bottom:14px">${ic('lock',22)}<span class="sp"><b style="font-size:17px">View-only demo</b><br><span style="opacity:.92">Browse freely. Selling, saving and settings are locked. Contact ${BRAND.company} to activate this computer (ID ${esc(LIC.mid)}).</span></span><button class="btn" style="background:#fff;color:var(--emk);border:0" data-a="activate">Activate</button></div>`:'';
+function licChip(){if(!LIC)return '';if(VIEW_ONLY)return `<button class="chip a" style="border:0;cursor:pointer" data-a="licInfo">${ic('lock',13)} View-only demo</button>`;
+  if(LIC.exp){const d=Math.ceil((new Date(LIC.exp+'T23:59:59')-Date.now())/864e5);if(d<=15)return `<span class="chip ${d<=3?'rd':'a'}" title="Licence">${ic('alert',13)} Licence ends in ${d} day${d===1?'':'s'}</span>`}return ''}
+
+
 /* ============ BOOT ============ */
 function demoShifts(){const t0=sod(Date.now());for(let d=6;d>=0;d--){const day=t0-d*DAY;const s={id:uid(),user:d%2?'u2':'u3',open:day+9*36e5,float:5000,cin:[],cout:[],status:'open'};db.orders.forEach(o=>{if(o.ts>=day&&o.ts<day+DAY)o.shift=s.id});db.shifts.unshift(s);if(d>0){const st=shiftStats(s);const diff=pick([0,0,0,-100,50,-500,20]);Object.assign(s,{status:'closed',close:day+23*36e5,counted:st.expected+diff,expected:st.expected,sales:st.sales,byM:st.byM,n:st.ords.length,disc:st.disc,tax:st.tax,refunds:0,den:{},note:diff?'Sample difference':''})}}}
-(function boot(){
+(async function boot(){
+  if(DESK&&window.electronAPI.licenseStatus){try{LIC=await window.electronAPI.licenseStatus()}catch(e){LIC={licensed:false,mid:'????-????-????-????'}}VIEW_ONLY=!LIC.licensed}
+  lockActions();
+  if(VIEW_ONLY&&location.hash!=='#display'){db=seed();demoShifts();db.demo=true;render();if(LIC.error)setTimeout(()=>toast(LIC.error,'err'),600);return}
   db=load();
   if(!db&&DEMO_MODE()){db=seed();demoShifts();db.demo=true;save()}
   if(db){let m=0;db.users.forEach(u=>{if(!u.hash&&u.pin!=null){setPw(u,u.pin);m++}});if(m)save()}

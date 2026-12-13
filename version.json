@@ -1,7 +1,7 @@
 {
-  "version": "2.7.0",
+  "version": "2.8.0",
   "file": "index.html",
-  "sha256": "1556c4976f379a09cc919f26082415d3e7072e00efcc26a79c32cea8ebcf06fd",
-  "notes": "New professional design, colour themes, dark mode; printer width calibration",
+  "sha256": "6449064249fa9e9265d3dc1ce1907214435b9c9dec7c6d56566add5e57a065b7",
+  "notes": "Owner protection: view-only demo until activated",
   "date": "2026-12-13"
 }
