@@ -1,0 +1,1 @@
+# tijarat-pos-updates
